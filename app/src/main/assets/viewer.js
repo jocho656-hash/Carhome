@@ -3,7 +3,7 @@ function carView(cv,M){
  const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o},pr=gl.createProgram();
  gl.attachShader(pr,sh(35633,`#version 300 es
  in vec3 p;in vec3 n;uniform mat3 R;uniform float A;out vec3 vn;out vec3 mp;
- void main(){mp=p;vec3 q=R*p;vn=R*n;float w=1.-q.z*.22;gl_Position=vec4(q.x*0.92,q.y*0.92*A,-q.z*.5*w,w);}`));
+ void main(){mp=p;vec3 q=R*p;vn=R*n;float w=1.-q.z*.22;gl_Position=vec4(q.x*0.56,q.y*0.56*A,-q.z*.5*w,w);}`));
  gl.attachShader(pr,sh(35632,`#version 300 es
  precision mediump float;in vec3 vn;in vec3 mp;uniform vec4 c;uniform int plate;uniform sampler2D T;uniform vec4 bf,bb;out vec4 o;
  void main(){vec3 n=normalize(vn);if(n.z<0.)n=-n;vec3 l=normalize(vec3(-.35,.75,.55));

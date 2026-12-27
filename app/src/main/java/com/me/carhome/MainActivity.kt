@@ -94,6 +94,9 @@ class MainActivity : Activity(), LocationListener {
         @JavascriptInterface fun open(pkg: String) {
             packageManager.getLaunchIntentForPackage(pkg)?.let { start(it) }
         }
+        @JavascriptInterface fun youtube() = start(
+            packageManager.getLaunchIntentForPackage("com.google.android.youtube")
+                ?: Intent(Intent.ACTION_VIEW, Uri.parse("https://youtube.com")))
         @JavascriptInterface fun map(dest: String) =
             start(Intent(Intent.ACTION_VIEW, Uri.parse(
                 if (dest.isEmpty()) "geo:0,0" else "google.navigation:q=" + Uri.encode(dest))))

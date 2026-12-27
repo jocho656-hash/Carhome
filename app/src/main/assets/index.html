@@ -40,11 +40,11 @@ button.o{background:#ff9d3c;color:#23160a;border-color:#ff9d3c}
 
  <div id="places" class="a" style="left:890px;top:200px;width:280px;display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px">
   <button class="o" style="height:80px" id="map">📍 แผนที่</button>
-  <button data-place="บ้าน">🏠<br>บ้าน</button><button data-place="โรงเรียน">🎓<br>โรงเรียน</button></div>
+  <button data-place="บ้าน">🏠<br>บ้าน</button><button data-place="ที่ทำงาน" style="font-size:17px">💼<br>ที่ทำงาน</button></div>
  <div class="a" id="apps" style="left:890px;top:298px;width:280px;display:grid;grid-template-columns:1fr 1fr;gap:12px"></div>
 
  <button class="a" id="dim" style="left:800px;top:500px;width:60px;height:60px;border-radius:50%">☀</button>
- <button class="a" id="phone" style="left:30px;top:580px;width:260px;height:90px">📞 โทรศัพท์<br><small>ผ่าน Bluetooth</small></button>
+ <button class="a" id="phone" style="left:30px;top:580px;width:260px;height:90px">▶️ YouTube</button>
  <button id="wxb" class="a" style="left:310px;top:580px;width:270px;height:90px"><span id="wx">รอสัญญาณ GPS</span><br><small>อากาศตรงที่รถอยู่</small></button>
  <div id="mediab" class="a" style="left:600px;top:580px;width:270px;height:90px;display:flex;gap:10px"><button id="play" style="flex:2">⏯ เล่น/หยุด</button><button id="next" style="flex:1">⏭</button></div>
  <button class="a o" id="sleep" style="left:890px;top:580px;width:280px;height:90px;font-size:24px">🌙 พักหน้าจอ</button>
@@ -83,7 +83,7 @@ function slot(b,key,label){let t,long=false;const a=load(key);b.innerHTML='';b.a
  b.onclick=()=>{if(long)return;const c=load(key);c?Car.open(c.p):pick(x=>{save(key,x);slot(b,key,label)})}}
 [0,1,2,3].forEach(i=>{const b=document.createElement('button');b.style.height='118px';$('apps').append(b);
  if(i==3){b.textContent='⠿ แอปทั้งหมด';b.onclick=()=>pick(a=>Car.open(a.p))}else slot(b,'app'+i,'＋ เพิ่มแอป')});
-slot($('phone'),'phone','📞 โทรศัพท์ (แตะเลือกแอป)');
+$('phone').onclick=()=>Car.youtube();
 $('map').onclick=()=>Car.map('');
 document.querySelectorAll('[data-place]').forEach(b=>{let t,long=false;const k=b.dataset.place,ask=()=>{$('ask').style.display='flex';$('askt').textContent='ที่อยู่ของ'+k;$('askv').value=load(k,'');$('ok').onclick=()=>{save(k,$('askv').value.trim());$('ask').style.display='none'}};
  b.onpointerdown=()=>{long=false;t=setTimeout(()=>{long=true;ask()},700)};b.onpointerup=b.onpointerleave=b.onpointercancel=()=>clearTimeout(t);

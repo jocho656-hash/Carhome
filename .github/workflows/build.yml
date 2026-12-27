@@ -1,0 +1,22 @@
+name: Build APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      - run: gradle assembleDebug --no-daemon
+      - run: |
+          cp app/build/outputs/apk/debug/app-debug.apk CarHome.apk
+          gh release create "v$GITHUB_RUN_NUMBER" CarHome.apk --title "CarHome $GITHUB_RUN_NUMBER" --latest
+        env:
+          GH_TOKEN: ${{ github.token }}

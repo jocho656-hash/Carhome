@@ -26,6 +26,7 @@ class MainActivity : Activity(), LocationListener {
         web = WebView(this)
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
+        web.settings.textZoom = 100
         web.addJavascriptInterface(Bridge(), "Car")
         web.webViewClient = object : WebViewClient() {
             // keep the bridge for our own page only

@@ -35,9 +35,31 @@ button.o{background:#ff9d3c;color:#23160a;border-color:#ff9d3c}
 #list .app img{width:88px;height:88px;object-fit:contain;padding:6px;background:#1c1c1e;border:2px solid #444;border-radius:12px}
 #list .app span{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #list .close{grid-column:1/-1;justify-self:end;padding:10px 26px}
+#mediab{display:none!important}
+#stage{left:calc(50% - 590px)!important;filter:none!important}#road{left:calc(50% - 580px)!important}#credit{left:calc(50% - 450px)!important}
+#gl,#sbody{filter:drop-shadow(0 12px 7px #0008)}
+#sprite img{position:absolute;left:0;top:0;width:680px;height:420px;pointer-events:none}
+#clk{margin-right:80px;font-size:78px!important}
+#back{z-index:5;position:absolute;right:18px;top:20px;width:62px;height:62px;border-radius:50%;background:#151a22e0;font-size:30px}
+#wifi,#view,#dim{left:auto!important;right:auto!important;top:auto!important;bottom:18px!important;width:82px!important;height:82px!important;border-radius:18px!important;font-size:30px!important}
+#wifi{left:600px!important}#view{left:694px!important}#dim{left:788px!important}
+#music{position:absolute;right:400px;top:28px;width:300px;height:420px;background:#151a22e6;border:2px solid #f5b37a;border-radius:28px;padding:20px;text-align:center}
+#cover{width:256px;height:240px;border-radius:18px;background:#40286b;display:flex;align-items:center;justify-content:center;font-size:90px;overflow:hidden;margin:0 auto}
+#cover img{width:100%;height:100%;object-fit:cover}
+#mt,#ma{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#mt{font-size:24px;margin-top:10px}#ma{font-size:16px;color:#aaa;height:22px}
+#bar{height:5px;background:#444;border-radius:3px;margin:10px 6px}#bar i{display:block;height:5px;width:0;background:#ff9d3c;border-radius:3px}
+#ctl{display:flex;justify-content:center;align-items:center;gap:22px}
+#ctl button{background:none;border:0;font-size:28px;width:60px;height:56px}
+#ctl #mplay{background:#ff9d3c;color:#23160a;border-radius:50%;width:58px}
+.ic{display:block;margin:0 auto 6px;width:52px;height:52px;object-fit:contain}
+#phone .ic{display:inline-block;vertical-align:middle;margin:0 12px 0 0}
 </style></head><body>
 <div id="s">
  <div id="bg"></div>
+ <div id="music">
+  <div id="cover">♪</div><div id="mt">ยังไม่มีเพลง</div><div id="ma"></div><div id="bar"><i></i></div>
+  <div id="ctl"><button id="mprev">⏮</button><button id="mplay">⏯</button><button id="mnext">⏭</button></div></div>
+ <button id="back">↩</button>
  <button class="a" id="wifi">⚙</button>
  <button class="a" id="view">🏞</button>
  <svg class="a" style="left:20px;top:20px" width="230" height="210" viewBox="0 0 230 210">
@@ -48,7 +70,7 @@ button.o{background:#ff9d3c;color:#23160a;border-color:#ff9d3c}
 
 
  <div class="a" id="road"></div>
- <div id="stage" class="a" style="left:220px;top:120px;width:680px;height:420px;cursor:grab"><canvas id="gl" width="1020" height="630" style="width:680px;height:420px"></canvas></div>
+ <div id="stage" class="a" style="left:220px;top:120px;width:680px;height:420px;cursor:grab"><canvas id="gl" width="1020" height="630" style="width:680px;height:420px"></canvas><div id="sprite" hidden><img id="sbody" alt=""><img id="sw1" alt=""><img id="sw2" alt=""></div></div>
  <div id="credit" class="a" style="left:250px;top:550px;font-size:12px;color:#777">โมเดล 3D: GWM Ora Good Cat โดย Nieve5677 (sketchfab.com) · CC BY 4.0 · ปรับสีและแปลงไฟล์</div>
 
  <div class="a" style="right:30px;top:20px;text-align:right"><div id="clk" style="font-size:108px;font-weight:200;line-height:1.1"></div><div id="date" style="font-size:20px;color:#bbb"></div></div>
@@ -82,23 +104,47 @@ let pos=null,last=0;
 function onGps(v,la,lo){drive(v);pos=[la,lo];if(Date.now()-last>9e5)weather()}
 async function weather(){if(!pos)return;last=Date.now();try{const j=await(await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${pos[0]}&longitude=${pos[1]}&current=temperature_2m,precipitation`)).json();$('wx').textContent=`${Math.round(j.current.temperature_2m)}° ${j.current.precipitation>0?'🌧 มีฝน':'ไม่มีฝน'}`}catch{last=0}}
 const view=carView($('gl'),MODEL);let yaw=-.7,x0=null,moving=false;
-const paintCar=()=>view&&view(yaw);paintCar();
+const SIDE=Math.PI/2,LOW=.02;
+const pitchFor=y=>.2-.18*Math.min(1,Math.max(0,(y+.7)/2.27));
+const paintCar=()=>view&&view(yaw,pitchFor(yaw));paintCar();
 const st=$('stage');
-st.onpointerdown=e=>{x0=e.clientX;st.setPointerCapture(e.pointerId)};
-st.onpointermove=e=>{if(x0===null)return;yaw+=(e.clientX-x0)*.01;x0=e.clientX;requestAnimationFrame(paintCar)};
+st.onpointerdown=e=>{if(moving)return;x0=e.clientX;st.setPointerCapture(e.pointerId)};
+st.onpointermove=e=>{if(x0===null||moving)return;yaw+=(e.clientX-x0)*.01;x0=e.clientX;requestAnimationFrame(paintCar)};
 st.onpointerup=st.onpointercancel=()=>x0=null;
-function turn(to){const d=Math.atan2(Math.sin(to-yaw),Math.cos(to-yaw));if(x0!==null)return;if(Math.abs(d)<.02){yaw=to;return paintCar()}yaw+=d*.12;paintCar();requestAnimationFrame(()=>turn(to))}
-function drive(v){const m=moving?v>=3:v>5;if(m!==moving){moving=m;turn(m?1.15:-.7);m?scroll.play():scroll.pause()}if(m)scroll.playbackRate=Math.min(v,120)/40;$('spd').textContent=v;$('arc').setAttribute('stroke-dasharray',Math.min(v,180)+' 999');const r=$('road').style;r.opacity=moving?1:0;r.animationPlayState=moving?'running':'paused';const d=Math.max(.15,8/Math.max(v,1))+'s';if(r.animationDuration!==d&&Math.abs(parseFloat(r.animationDuration||1)-parseFloat(d))>.05)r.animationDuration=d}
+let job=0,spins=[],speed=0;
+function turn(to,done,id=++job){if(id!==job)return;const d=Math.atan2(Math.sin(to-yaw),Math.cos(to-yaw));if(Math.abs(d)<.02){yaw=to;paintCar();return done&&done()}yaw+=d*.14;paintCar();requestAnimationFrame(()=>turn(to,done,id))}
+function buildSprite(){if(spins.length||!view)return;const cv=$('gl');
+ view(SIDE,LOW,1);$('sbody').src=cv.toDataURL();
+ [1,2].forEach(w=>{view(SIDE,LOW,w+1);const i=$('sw'+w),c=view.center(w,LOW);i.src=cv.toDataURL();i.style.transformOrigin=`${c[0]*100}% ${c[1]*100}%`;
+  const an=i.animate([{transform:'rotate(0deg)'},{transform:'rotate(360deg)'}],{duration:1000,iterations:Infinity});an.pause();spins.push(an)});paintCar()}
+function sprite(on){if(!view)return;$('sprite').hidden=!on;$('gl').style.visibility=on?'hidden':'visible';spins.forEach(a=>on?a.play():a.pause())}
+const rate=()=>spins.forEach(a=>a.playbackRate=Math.min(speed,120)/40);
+function drive(v){speed=v;const m=moving?v>=3:v>5;if(m!==moving){moving=m;x0=null;if(m){turn(SIDE,()=>{buildSprite();sprite(true);rate()});scroll.play()}else{sprite(false);yaw=$('sprite').hidden?yaw:SIDE;turn(-.7);scroll.pause()}}if(m){scroll.playbackRate=Math.min(v,120)/40;rate()}$('spd').textContent=v;$('arc').setAttribute('stroke-dasharray',Math.min(v,180)+' 999');const r=$('road').style;r.opacity=moving?1:0;r.animationPlayState=moving?'running':'paused';const d=Math.max(.15,8/Math.max(v,1))+'s';if(r.animationDuration!==d&&Math.abs(parseFloat(r.animationDuration||1)-parseFloat(d))>.05)r.animationDuration=d}
 function pick(done){const box=$('list');box.replaceChildren();box.style.display='grid';box.scrollTop=0;
  const x=document.createElement('button');x.className='close';x.textContent='✕ ปิด';x.onclick=()=>box.style.display='none';box.append(x);
  JSON.parse(Car.apps()).forEach(a=>{const c=document.createElement('button');c.className='app';const i=document.createElement('img');i.src=a.i||'';i.alt='';const t=document.createElement('span');t.textContent=a.n;c.append(i,t);c.onclick=()=>{box.style.display='none';done(a)};box.append(c)})}
-function slot(b,key,label){let t,long=false;const a=load(key);b.innerHTML='';b.append(a?a.n:label);
- b.onpointerdown=()=>{long=false;t=setTimeout(()=>{long=true;pick(x=>{save(key,{n:x.n,p:x.p});slot(b,key,label)})},700)};
+function label(b,pkg,name){b.replaceChildren();const u=pkg&&Car.appIcon(pkg);if(u){const i=document.createElement('img');i.className='ic';i.src=u;i.alt='';b.append(i)}b.append(name)}
+let lastApp=load('last','');
+function launch(p){lastApp=p;save('last',p);Car.open(p)}
+function slot(b,key,empty){let t,long=false;const show=()=>{const a=load(key);label(b,a&&a.p,a?a.n:empty)};show();
+ const choose=()=>pick(x=>{save(key,{n:x.n,p:x.p});show()});
+ b.onpointerdown=()=>{long=false;t=setTimeout(()=>{long=true;choose()},700)};
  b.onpointerup=b.onpointerleave=b.onpointercancel=()=>clearTimeout(t);
- b.onclick=()=>{if(long)return;const c=load(key);c?Car.open(c.p):pick(x=>{save(key,{n:x.n,p:x.p});slot(b,key,label)})}}
+ b.onclick=()=>{if(long)return;const c=load(key);c?launch(c.p):choose()}}
 [0,1,2,3].forEach(i=>{const b=document.createElement('button');b.style.height='118px';$('apps').append(b);
- if(i==3){b.textContent='⠿ แอปทั้งหมด';b.onclick=()=>pick(a=>Car.open(a.p))}else slot(b,'app'+i,'＋ เพิ่มแอป')});
-$('phone').onclick=()=>Car.youtube();
+ if(i==3){b.textContent='⠿ แอปทั้งหมด';b.onclick=()=>pick(a=>launch(a.p))}else slot(b,'app'+i,'＋ เพิ่มแอป')});
+label($('phone'),'com.google.android.youtube','YouTube');
+$('back').onclick=()=>lastApp&&Car.open(lastApp);
+let songKey='',granted=true;
+function music(){const m=JSON.parse(Car.music(songKey));granted=m.granted;
+ if(!granted){$('mt').textContent='แตะปกเพื่อเปิดสิทธิ์';$('ma').textContent='จะได้เห็นปกและชื่อเพลง';return}
+ if(!m.key){songKey='';$('cover').textContent='♪';$('mt').textContent='ยังไม่มีเพลง';$('ma').textContent='';$('bar').firstChild.style.width=0;$('mplay').textContent='⏯';return}
+ if(m.key!==songKey){songKey=m.key;$('mt').textContent=m.t;$('ma').textContent=m.a;const c=$('cover');c.textContent='♪';if(m.art){const i=new Image();i.src=m.art;c.replaceChildren(i)}}
+ $('mplay').textContent=m.playing?'❚❚':'▶';$('bar').firstChild.style.width=(m.dur>0?Math.min(100,m.pos/m.dur*100):0)+'%'}
+music();setInterval(music,1000);
+$('cover').onclick=()=>{if(!granted)Car.grantMusic()};
+$('mprev').onclick=()=>Car.media(88);$('mplay').onclick=()=>Car.media(85);$('mnext').onclick=()=>Car.media(87);
+$('phone').onclick=()=>{lastApp='com.google.android.youtube';save('last',lastApp);Car.youtube()};
 $('wifi').onclick=()=>Car.wifi();
 $('map').onclick=()=>Car.map('');
 document.querySelectorAll('[data-place]').forEach(b=>{let t,long=false;const k=b.dataset.place,ask=()=>{$('ask').style.display='flex';$('askt').textContent='ที่อยู่ของ'+k;$('askv').value=load(k,'');$('ok').onclick=()=>{save(k,$('askv').value.trim());$('ask').style.display='none'}};

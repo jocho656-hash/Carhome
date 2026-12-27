@@ -3,7 +3,12 @@ package com.me.carhome
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.ComponentName
 import android.content.Intent
+import android.media.MediaMetadata
+import android.media.session.MediaSessionManager
+import android.media.session.PlaybackState
+import android.os.SystemClock
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -108,6 +113,40 @@ class MainActivity : Activity(), LocationListener {
             b.compress(Bitmap.CompressFormat.PNG, 100, out)
             return "data:image/png;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
         }
+        @JavascriptInterface fun appIcon(pkg: String): String =
+            try { icon(packageManager.getApplicationIcon(pkg)) } catch (e: Exception) { "" }
+        @JavascriptInterface fun music(lastKey: String): String {
+            val out = JSONObject()
+            val sessions = try {
+                (getSystemService(MEDIA_SESSION_SERVICE) as MediaSessionManager)
+                    .getActiveSessions(ComponentName(this@MainActivity, MusicListener::class.java))
+            } catch (e: SecurityException) { return out.put("granted", false).toString() }
+            out.put("granted", true)
+            val c = sessions.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING }
+                ?: sessions.firstOrNull() ?: return out.toString()
+            val md = c.metadata ?: return out.toString()
+            val title = md.getString(MediaMetadata.METADATA_KEY_TITLE) ?: return out.toString()
+            val artist = md.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: ""
+            val art = md.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
+                ?: md.getBitmap(MediaMetadata.METADATA_KEY_ART)
+                ?: md.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON)
+            val key = "$title|$artist|${art != null}"
+            val st = c.playbackState
+            val playing = st?.state == PlaybackState.STATE_PLAYING
+            var pos = st?.position ?: 0L
+            if (st != null && playing)
+                pos += ((SystemClock.elapsedRealtime() - st.lastPositionUpdateTime) * st.playbackSpeed).toLong()
+            out.put("key", key).put("t", title).put("a", artist).put("playing", playing)
+                .put("pos", pos).put("dur", md.getLong(MediaMetadata.METADATA_KEY_DURATION))
+            if (art != null && key != lastKey) {
+                val buf = ByteArrayOutputStream()
+                Bitmap.createScaledBitmap(art, 384, 384 * art.height / art.width, true)
+                    .compress(Bitmap.CompressFormat.JPEG, 85, buf)
+                out.put("art", "data:image/jpeg;base64," + Base64.encodeToString(buf.toByteArray(), Base64.NO_WRAP))
+            }
+            return out.toString()
+        }
+        @JavascriptInterface fun grantMusic() = start(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
         @JavascriptInterface fun wifi() = runOnUiThread {
             try { startActivity(Intent(Settings.ACTION_WIFI_SETTINGS)) }
             catch (e: Exception) { start(Intent(Settings.ACTION_SETTINGS)) }

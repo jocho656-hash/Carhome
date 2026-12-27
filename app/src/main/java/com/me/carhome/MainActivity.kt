@@ -5,6 +5,12 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.drawable.Drawable
+import android.provider.Settings
+import android.util.Base64
+import java.io.ByteArrayOutputStream
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
@@ -87,9 +93,24 @@ class MainActivity : Activity(), LocationListener {
         @JavascriptInterface fun apps(): String {
             val q = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
             val list = packageManager.queryIntentActivities(q, 0)
-                .map { it.loadLabel(packageManager).toString() to it.activityInfo.packageName }
-                .sortedBy { it.first.lowercase() }
-            return JSONArray(list.map { JSONObject().put("n", it.first).put("p", it.second) }).toString()
+                .sortedBy { it.loadLabel(packageManager).toString().lowercase() }
+            return JSONArray(list.map {
+                JSONObject().put("n", it.loadLabel(packageManager).toString())
+                    .put("p", it.activityInfo.packageName)
+                    .put("i", icon(it.loadIcon(packageManager)))
+            }).toString()
+        }
+        private fun icon(d: Drawable): String {
+            val b = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888)
+            d.setBounds(0, 0, 96, 96)
+            d.draw(Canvas(b))
+            val out = ByteArrayOutputStream()
+            b.compress(Bitmap.CompressFormat.PNG, 100, out)
+            return "data:image/png;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+        }
+        @JavascriptInterface fun wifi() = runOnUiThread {
+            try { startActivity(Intent(Settings.ACTION_WIFI_SETTINGS)) }
+            catch (e: Exception) { start(Intent(Settings.ACTION_SETTINGS)) }
         }
         @JavascriptInterface fun open(pkg: String) {
             packageManager.getLaunchIntentForPackage(pkg)?.let { start(it) }

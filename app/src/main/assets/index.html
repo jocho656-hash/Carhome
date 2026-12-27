@@ -29,9 +29,16 @@ button.o{background:#ff9d3c;color:#23160a;border-color:#ff9d3c}
 #phone,#wxb,#mediab button,#places button,#apps button,#dim,#view{background:#151a22e0}#places button.o{background:#ff9d3c}
 #stage{top:142px!important;filter:drop-shadow(0 12px 7px #0008)!important}#road{top:438px!important}
 #view{right:330px;bottom:188px;width:60px;height:60px;border-radius:50%}
+#wifi{right:330px;bottom:258px;width:60px;height:60px;border-radius:50%;background:#151a22e0;font-size:26px}
+#list{grid-template-columns:repeat(6,1fr)!important;gap:14px 8px!important;background:#000000f7!important;touch-action:pan-y}
+#list .app{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:15px;min-width:0;padding:4px}
+#list .app img{width:88px;height:88px;object-fit:contain;padding:6px;background:#1c1c1e;border:2px solid #444;border-radius:12px}
+#list .app span{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#list .close{grid-column:1/-1;justify-self:end;padding:10px 26px}
 </style></head><body>
 <div id="s">
  <div id="bg"></div>
+ <button class="a" id="wifi">⚙</button>
  <button class="a" id="view">🏞</button>
  <svg class="a" style="left:20px;top:20px" width="230" height="210" viewBox="0 0 230 210">
   <path d="M45 180A99 99 0 1 1 185 180" fill="none" stroke="#3a414e" stroke-width="10"/>
@@ -82,16 +89,17 @@ st.onpointermove=e=>{if(x0===null)return;yaw+=(e.clientX-x0)*.01;x0=e.clientX;re
 st.onpointerup=st.onpointercancel=()=>x0=null;
 function turn(to){const d=Math.atan2(Math.sin(to-yaw),Math.cos(to-yaw));if(x0!==null)return;if(Math.abs(d)<.02){yaw=to;return paintCar()}yaw+=d*.12;paintCar();requestAnimationFrame(()=>turn(to))}
 function drive(v){const m=moving?v>=3:v>5;if(m!==moving){moving=m;turn(m?1.15:-.7);m?scroll.play():scroll.pause()}if(m)scroll.playbackRate=Math.min(v,120)/40;$('spd').textContent=v;$('arc').setAttribute('stroke-dasharray',Math.min(v,180)+' 999');const r=$('road').style;r.opacity=moving?1:0;r.animationPlayState=moving?'running':'paused';const d=Math.max(.15,8/Math.max(v,1))+'s';if(r.animationDuration!==d&&Math.abs(parseFloat(r.animationDuration||1)-parseFloat(d))>.05)r.animationDuration=d}
-function pick(done){const box=$('list');box.replaceChildren();box.style.display='grid';
- const add=(t,f)=>{const x=document.createElement('button');x.textContent=t;x.style.padding='18px';x.onclick=()=>{box.style.display='none';f&&f()};box.append(x)};
- add('✕ ปิด');JSON.parse(Car.apps()).forEach(a=>add(a.n,()=>done(a)))}
+function pick(done){const box=$('list');box.replaceChildren();box.style.display='grid';box.scrollTop=0;
+ const x=document.createElement('button');x.className='close';x.textContent='✕ ปิด';x.onclick=()=>box.style.display='none';box.append(x);
+ JSON.parse(Car.apps()).forEach(a=>{const c=document.createElement('button');c.className='app';const i=document.createElement('img');i.src=a.i||'';i.alt='';const t=document.createElement('span');t.textContent=a.n;c.append(i,t);c.onclick=()=>{box.style.display='none';done(a)};box.append(c)})}
 function slot(b,key,label){let t,long=false;const a=load(key);b.innerHTML='';b.append(a?a.n:label);
- b.onpointerdown=()=>{long=false;t=setTimeout(()=>{long=true;pick(x=>{save(key,x);slot(b,key,label)})},700)};
+ b.onpointerdown=()=>{long=false;t=setTimeout(()=>{long=true;pick(x=>{save(key,{n:x.n,p:x.p});slot(b,key,label)})},700)};
  b.onpointerup=b.onpointerleave=b.onpointercancel=()=>clearTimeout(t);
- b.onclick=()=>{if(long)return;const c=load(key);c?Car.open(c.p):pick(x=>{save(key,x);slot(b,key,label)})}}
+ b.onclick=()=>{if(long)return;const c=load(key);c?Car.open(c.p):pick(x=>{save(key,{n:x.n,p:x.p});slot(b,key,label)})}}
 [0,1,2,3].forEach(i=>{const b=document.createElement('button');b.style.height='118px';$('apps').append(b);
  if(i==3){b.textContent='⠿ แอปทั้งหมด';b.onclick=()=>pick(a=>Car.open(a.p))}else slot(b,'app'+i,'＋ เพิ่มแอป')});
 $('phone').onclick=()=>Car.youtube();
+$('wifi').onclick=()=>Car.wifi();
 $('map').onclick=()=>Car.map('');
 document.querySelectorAll('[data-place]').forEach(b=>{let t,long=false;const k=b.dataset.place,ask=()=>{$('ask').style.display='flex';$('askt').textContent='ที่อยู่ของ'+k;$('askv').value=load(k,'');$('ok').onclick=()=>{save(k,$('askv').value.trim());$('ask').style.display='none'}};
  b.onpointerdown=()=>{long=false;t=setTimeout(()=>{long=true;ask()},700)};b.onpointerup=b.onpointerleave=b.onpointercancel=()=>clearTimeout(t);

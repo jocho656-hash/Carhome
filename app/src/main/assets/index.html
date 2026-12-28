@@ -188,26 +188,24 @@ const views=['bkk','sea','mtn'];let vi=load('view',0)%3;
 const setView=()=>$('bg').style.backgroundImage=`url(${views[vi]}.svg)`;setView();
 $('view').onclick=()=>{vi=(vi+1)%3;save('view',vi);setView()};
 const scroll=$('bg').animate([{transform:'translateX(0)'},{transform:'translateX(-1600px)'}],{duration:8000,iterations:Infinity});scroll.pause();
-// small map: redraw only after moving about 150 m, at most every 15 s (or at once when zoom/open changes)
+// small map: follows every GPS fix (drawn by minimap.html)
 let mshow=load('mini',true),mz=load('mz',16),mlast=null,msent='';
 // after Home/Work is tapped the small map shows the route there, until tapped off, arrival, or 2 hours
 let route=load('route',null);
-function setRoute(k,d){route=k?{k,d,t:Date.now()}:null;save('route',route);mlast=null;mapName();mapAt(true)}
-function mapName(){const n=$('mname');n.textContent=route?(route.k==='บ้าน'?'🏠':'💼')+' ไป'+route.k+'  ✕เส้นทาง':'🗺 แผนที่';n.className=route?'on':'';$('min').hidden=$('mout').hidden=!!route}
+function setRoute(k,d){route=k?{k,d,t:Date.now()}:null;save('route',route);mapName();mapAt()}
+function mapName(){const n=$('mname');n.textContent=route?(route.k==='บ้าน'?'🏠 ':'💼 ')+route.k+' ✕':'🗺 แผนที่';n.className=route?'on':''}
 function arrived(){const c=route.d.split(',').map(Number);return c.length===2&&c.every(isFinite)&&Math.hypot(pos[0]-c[0],pos[1]-c[1])<.0015}
-function mapAt(force){if(!pos)return;if(route&&(Date.now()-route.t>72e5||arrived()))return setRoute();
- if(!mshow||!Car.miniAt)return;const now=Date.now(),gap=route?[45000,.004]:[15000,.0014];
- if(!force&&mlast&&(now-mlast.t<gap[0]||Math.hypot(pos[0]-mlast.p[0],pos[1]-mlast.p[1])<gap[1]))return;
- mlast={t:now,p:pos};route?Car.miniRoute(pos[0],pos[1],route.d):Car.miniAt(pos[0],pos[1],mz)}
+function mapAt(){if(!pos)return;if(route&&(Date.now()-route.t>72e5||arrived()))return setRoute();
+ if(!mshow||!Car.miniAt)return;mlast=true;Car.miniDest(route?route.d:'');Car.miniAt(pos[0],pos[1],mz)}
 $('mname').onclick=()=>{if(route)setRoute()};mapName();
 // the native map sits on top of the page, so hide it under full-screen panels and fade it with the dimmer
 function mapSync(){$('mini').hidden=!mshow;$('mopen').hidden=mshow;if(!Car.mini)return;
  const r=$('mwin').getBoundingClientRect(),k=devicePixelRatio,covered=['list','ask','off'].some(i=>getComputedStyle($(i)).display!=='none');
  const a=[mshow&&!!mlast&&!covered&&r.width>0,...[r.left,r.top,r.width,r.height].map(v=>Math.round(v*k)),1-(+$('shade').style.opacity||0)];
  if(String(a)!==msent){msent=String(a);Car.mini(...a)}}
-const zoom=d=>{mz=Math.max(11,Math.min(19,mz+d));save('mz',mz);mapAt(true)};
+const zoom=d=>{mz=Math.max(11,Math.min(19,mz+d));save('mz',mz);mapAt()};
 $('min').onclick=()=>zoom(1);$('mout').onclick=()=>zoom(-1);
 $('mx').onclick=()=>{mshow=false;save('mini',false);mapSync()};
-$('mopen').onclick=()=>{mshow=true;save('mini',true);mapAt(true);mapSync()};
+$('mopen').onclick=()=>{mshow=true;save('mini',true);mapAt();mapSync()};
 mapSync();setInterval(mapSync,200);
 </script></body></html>

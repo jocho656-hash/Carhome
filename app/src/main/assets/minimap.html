@@ -1,0 +1,45 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#f2efe9;font-family:system-ui,sans-serif}
+#w{position:absolute;left:0;top:0;will-change:transform}#w img{position:absolute;width:256px;height:256px}
+#w svg{position:absolute;left:0;top:0;overflow:visible;z-index:2}
+#me{position:absolute;z-index:3;width:40px;height:40px;margin:-20px 0 0 -20px;left:50%;top:62%;transition:transform .5s}
+#cr{position:absolute;right:4px;bottom:2px;z-index:4;font-size:9px;color:#333;background:#fffc;padding:1px 4px;border-radius:4px}
+#msg{position:absolute;left:0;right:0;top:0;z-index:4;font-size:12px;color:#fff;background:#151a22cc;text-align:center;padding:3px;display:none}
+</style></head><body>
+<div id="w"><svg width="1" height="1"><polyline id="r1" fill="none" stroke="#f7c66b" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/><polyline id="r2" fill="none" stroke="#2f7cf6" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/><circle id="end" r="8" fill="#e5483d" stroke="#fff" stroke-width="3" style="display:none"/></svg></div>
+<svg id="me" viewBox="-20 -20 40 40"><path d="M0 -16 L12 12 L0 6 L-12 12Z" fill="#1a56c4" stroke="#fff" stroke-width="3"/></svg>
+<div id="msg"></div><div id="cr">© OpenStreetMap contributors</div>
+<script>
+// Minimal follow-the-car map: OSM raster tiles (only what is on screen), route from the public OSRM server.
+const $=i=>document.getElementById(i),w=$('w'),tiles=new Map();
+let z=0,o=null,pos=null,head=0,prev=null,dest='',end=null,line=null,asked=0,job=0;
+const px=(la,lo)=>{const s=256*2**z,y=Math.sin(la*Math.PI/180);return[(lo+180)/360*s,(.5-Math.log((1+y)/(1-y))/(4*Math.PI))*s]};
+const meters=(a,b)=>Math.hypot(a[0]-b[0],(a[1]-b[1])*Math.cos(a[0]*Math.PI/180))*111320;
+const say=t=>{$('msg').textContent=t;$('msg').style.display=t?'block':'none'};
+function draw(){if(!pos)return;const p=px(...pos),W=innerWidth,H=innerHeight,cx=p[0]-o[0],cy=p[1]-o[1];
+ w.style.transform=`translate(${W/2-cx}px,${H*.62-cy}px)`;
+ const x0=Math.floor((p[0]-W/2-128)/256),x1=Math.floor((p[0]+W/2+128)/256),y0=Math.floor((p[1]-H*.62-128)/256),y1=Math.floor((p[1]+H*.38+128)/256),keep=new Set;
+ for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){const k=x+'/'+y;keep.add(k);if(tiles.has(k))continue;
+  const i=new Image();i.style.left=x*256-o[0]+'px';i.style.top=y*256-o[1]+'px';i.onerror=()=>{tiles.delete(k);i.remove()};
+  i.src=`https://tile.openstreetmap.org/${z}/${x}/${y}.png`;w.append(i);tiles.set(k,i)}
+ for(const[k,i]of tiles)if(!keep.has(k)){i.remove();tiles.delete(k)}
+ $('me').style.transform=`rotate(${head}deg)`}
+function drawRoute(){const pts=line?line.map(c=>{const p=px(c[1],c[0]);return(p[0]-o[0])+','+(p[1]-o[1])}).join(' '):'';
+ $('r1').setAttribute('points',pts);$('r2').setAttribute('points',pts);
+ const e=$('end');e.style.display=end&&o?'':'none';if(end&&o){const p=px(...end);e.setAttribute('cx',p[0]-o[0]);e.setAttribute('cy',p[1]-o[1])}}
+// jump (no animation) when the zoom changes or the car moved far while the page was not updating
+function reset(){tiles.forEach(i=>i.remove());tiles.clear();o=px(...pos).map(Math.round);w.style.transition='none';draw();drawRoute();w.offsetWidth;w.style.transition='transform 1s linear'}
+function go(la,lo,zoom){const n=[la,lo],jump=!pos||zoom!==z||meters(pos,n)>500;
+ if(prev&&meters(prev,n)>8){const a=(Math.atan2((n[1]-prev[1])*Math.cos(la*Math.PI/180),n[0]-prev[0])*180/Math.PI+360)%360;head+=((a-head)%360+540)%360-180;prev=n}
+ if(!prev)prev=n;pos=n;z=zoom;jump?reset():draw();route()}
+function setDest(d){if(d===dest)return;dest=d;end=line=null;asked=0;job++;say('');if(o)drawRoute();route()}
+async function route(){if(!dest||!pos||Date.now()-asked<30000)return;
+ if(line&&line.some(c=>meters(pos,[c[1],c[0]])<120))return;
+ asked=Date.now();const me=job;
+ try{if(!end){const m=dest.match(/^\s*(-?\d+(\.\d+)?)\s*,\s*(-?\d+(\.\d+)?)\s*$/);
+   if(m)end=[+m[1],+m[3]];else{const j=await(await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(dest))).json();if(me!==job)return;if(!j[0])return say('หาที่อยู่นี้ไม่เจอ ลองใส่เป็นพิกัด');end=[+j[0].lat,+j[0].lon]}}
+  const j=await(await fetch(`https://router.project-osrm.org/route/v1/driving/${pos[1]},${pos[0]};${end[1]},${end[0]}?overview=full&geometries=geojson`)).json();
+  if(me!==job)return;line=j.routes[0].geometry.coordinates;say('');drawRoute()}catch(e){if(me===job)say('ยังโหลดเส้นทางไม่ได้')}}
+</script></body></html>

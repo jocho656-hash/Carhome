@@ -103,12 +103,10 @@ class MainActivity : Activity(), LocationListener {
             if (e.action == MotionEvent.ACTION_UP) start(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0")))
             true
         }
-        val css = "html,body{margin:0;height:100%;overflow:hidden;background:#dfe6ea}iframe{position:absolute;left:0;top:0;width:100%;height:100%;border:0}"
-        // two frames: load into the hidden one, then swap, so the map does not flash
-        val js = "var n=0;function go(u){var f=document.getElementById('f'+(1-n));f.onload=function(){n=1-n;f.style.zIndex=2;document.getElementById('f'+(1-n)).style.zIndex=1};f.src=u}"
-        mini.loadDataWithBaseURL("https://carhome.invalid/",
-            "<meta name=viewport content='width=device-width,initial-scale=1'><style>$css</style><iframe id=f0></iframe><iframe id=f1></iframe><script>$js</script>",
-            "text/html", "utf-8", null)
+        // OpenStreetMap asks apps to identify themselves
+        mini.settings.userAgentString = "CarHome/1.0 (+https://github.com/jocho656-hash/Carhome)"
+        mini.loadDataWithBaseURL("https://jocho656-hash.github.io/Carhome/",
+            assets.open("minimap.html").bufferedReader().use { it.readText() }, "text/html", "utf-8", null)
     }
 
     override fun onPause() {
@@ -143,12 +141,11 @@ class MainActivity : Activity(), LocationListener {
                 mini.alpha = alpha
             }
         }
-        @JavascriptInterface fun miniRoute(lat: Double, lon: Double, dest: String) = runOnUiThread {
-            val d = Uri.encode(dest).replace("'", "%27")
-            mini.evaluateJavascript("go('https://maps.google.com/maps?saddr=$lat,$lon&daddr=$d&hl=th&output=embed')", null)
+        @JavascriptInterface fun miniDest(dest: String) = runOnUiThread {
+            mini.evaluateJavascript("setDest(${JSONObject.quote(dest)})", null)
         }
         @JavascriptInterface fun miniAt(lat: Double, lon: Double, zoom: Int) = runOnUiThread {
-            mini.evaluateJavascript("go('https://maps.google.com/maps?q=$lat,$lon&z=$zoom&hl=th&output=embed')", null)
+            mini.evaluateJavascript("go($lat,$lon,$zoom)", null)
         }
         @JavascriptInterface fun apps(): String {
             val q = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)

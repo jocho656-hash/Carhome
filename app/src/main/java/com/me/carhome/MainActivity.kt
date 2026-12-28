@@ -76,6 +76,7 @@ class MainActivity : Activity(), LocationListener {
 
     override fun onResume() {
         super.onResume()
+        NavButtons.homeInFront = true
         if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
             val lm = getSystemService(LOCATION_SERVICE) as LocationManager
             if (lm.allProviders.contains(LocationManager.GPS_PROVIDER))
@@ -111,6 +112,7 @@ class MainActivity : Activity(), LocationListener {
 
     override fun onPause() {
         super.onPause()
+        NavButtons.homeInFront = false
         (getSystemService(LOCATION_SERVICE) as LocationManager).removeUpdates(this)
     }
 
@@ -147,6 +149,10 @@ class MainActivity : Activity(), LocationListener {
         @JavascriptInterface fun miniAt(lat: Double, lon: Double, zoom: Int) = runOnUiThread {
             mini.evaluateJavascript("go($lat,$lon,$zoom)", null)
         }
+        @JavascriptInterface fun navOn(): Boolean = NavButtons.running != null
+        @JavascriptInterface fun navSettings() = start(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        @JavascriptInterface fun appInfo() = start(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            Uri.parse("package:$packageName")))
         @JavascriptInterface fun apps(): String {
             val q = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
             val list = packageManager.queryIntentActivities(q, 0)

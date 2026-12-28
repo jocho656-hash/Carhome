@@ -81,9 +81,12 @@ button.o{background:#ff9d3c;color:#23160a;border-color:#ff9d3c}
 #gpick h1{font-size:24px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}#gpick h1 button{font-size:20px;padding:6px 22px}
 #gg{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}#gg button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px;background:#3b3f63;border:3px solid transparent;font-size:17px;min-width:0}
 #gg button.on{border-color:#ff9d3c}#gg svg{width:100%;height:30vh;background:none!important}
+#navask{position:absolute;left:300px;top:24px;z-index:8;display:flex;gap:8px;align-items:center;padding:8px 10px;border-radius:16px;background:#151a22ee;border:2px solid #ff9d3c;font-size:18px}
+#navask[hidden]{display:none}#navask button{padding:8px 14px;border-radius:10px;font-size:18px}
 </style></head><body>
 <div id="s">
  <div id="bg"></div>
+ <div id="navask" hidden>ปุ่มกลับ/โฮม ยังไม่เปิด <button id="navgo">เปิดสิทธิ์</button><button id="navinfo">ข้อมูลแอป</button><button id="navx">✕</button></div>
  <div id="mini" hidden><div id="mbar"><span><b id="mname" style="font-weight:400">🗺 แผนที่</b></span><button id="mout">−</button><button id="min">＋</button><button id="mx">✕</button></div>
   <div id="mwin">รอสัญญาณ GPS<br>(ต้องต่ออินเทอร์เน็ต)</div></div>
  <button id="mopen" hidden>🗺 เปิดแผนที่เล็ก</button>
@@ -214,6 +217,10 @@ $('min').onclick=()=>zoom(1);$('mout').onclick=()=>zoom(-1);
 $('mx').onclick=()=>{mshow=false;save('mini',false);mapSync()};
 $('mopen').onclick=()=>{mshow=true;save('mini',true);mapAt();mapSync()};
 mapSync();setInterval(mapSync,200);
+// ask once for the floating Back/Home buttons; disappears when enabled or dismissed
+function navAsk(){$('navask').hidden=!Car.navOn||Car.navOn()!==false||load('navx',false)}
+$('navgo').onclick=()=>Car.navSettings();$('navinfo').onclick=()=>Car.appInfo();$('navx').onclick=()=>{save('navx',true);navAsk()};
+navAsk();setInterval(navAsk,2000);
 // speed gauge: long press to choose a style
 pressable($('gauge'),()=>{},()=>{const g=$('gg');g.replaceChildren();GAUGES.forEach((x,i)=>{const b=document.createElement('button');if(i===gstyle)b.className='on';b.innerHTML=gaugeSVG(i,45)+`<span>${i+1} ${x}</span>`;let own=false;b.onpointerdown=()=>own=true;b.onclick=()=>{if(!own)return;gstyle=i;save('gauge',i);gauge(speed);$('gpick').style.display='none'};g.append(b)});$('gpick').style.display='block'});
 $('gx').onclick=()=>$('gpick').style.display='none';

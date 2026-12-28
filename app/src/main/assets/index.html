@@ -65,15 +65,6 @@ button.o{background:#ff9d3c;color:#23160a;border-color:#ff9d3c}
 /* long press must not be taken over by the system gesture */
 #apps button,[data-place]{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
 #apps img{pointer-events:none}
-/* tall translucent player on the wide screen: top lines up with the map button */
-@media (min-aspect-ratio:23/10){
-#music{top:150px!important;bottom:18px!important;height:auto!important;padding:14px!important;border-radius:24px!important;display:flex!important;flex-direction:column;justify-content:space-between;text-align:center;background:#151a2299!important}
-#cover{width:100%!important;height:auto!important;flex:1;min-height:0;font-size:90px!important;border-radius:16px!important;margin:0!important}
-#mt,#ma{align-self:stretch!important;text-align:center}#mt{font-size:24px!important;margin-top:8px!important;line-height:1.35}#ma{font-size:16px!important;height:22px}
-#bar{margin:8px 2px!important;flex:none}#bar,#bar i{height:6px!important}
-#ctl{justify-content:space-around;gap:0!important}#ctl button{width:74px!important;height:66px!important;font-size:32px!important}#ctl #mplay{width:70px!important;height:70px!important}
-#credit{left:calc(50% - 450px)!important}
-}
 </style></head><body>
 <div id="s">
  <div id="bg"></div>

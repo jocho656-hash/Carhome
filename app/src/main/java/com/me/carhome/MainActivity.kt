@@ -143,6 +143,10 @@ class MainActivity : Activity(), LocationListener {
                 mini.alpha = alpha
             }
         }
+        @JavascriptInterface fun miniRoute(lat: Double, lon: Double, dest: String) = runOnUiThread {
+            val d = Uri.encode(dest).replace("'", "%27")
+            mini.evaluateJavascript("go('https://maps.google.com/maps?saddr=$lat,$lon&daddr=$d&hl=th&output=embed')", null)
+        }
         @JavascriptInterface fun miniAt(lat: Double, lon: Double, zoom: Int) = runOnUiThread {
             mini.evaluateJavascript("go('https://maps.google.com/maps?q=$lat,$lon&z=$zoom&hl=th&output=embed')", null)
         }

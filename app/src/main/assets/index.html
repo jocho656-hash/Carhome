@@ -73,10 +73,13 @@ button.o{background:#ff9d3c;color:#23160a;border-color:#ff9d3c}
 #mopen{position:absolute;left:882px;right:330px;top:428px;height:48px;background:#151a2299}
 #mini,#mopen{z-index:6}#mini[hidden],#mopen[hidden]{display:none}
 @media (max-aspect-ratio:23/10){#mini,#mopen{display:none}}
+/* wide screen: car sits back so its tail is between the YouTube and weather buttons */
+@media (min-aspect-ratio:23/10){#stage{left:156px!important}#road{left:166px!important}}
+#mname.on{background:#151a22cc;border-radius:12px;padding:8px 10px}
 </style></head><body>
 <div id="s">
  <div id="bg"></div>
- <div id="mini" hidden><div id="mbar"><span>🗺 แผนที่</span><button id="mout">−</button><button id="min">＋</button><button id="mx">✕</button></div>
+ <div id="mini" hidden><div id="mbar"><span><b id="mname" style="font-weight:400">🗺 แผนที่</b></span><button id="mout">−</button><button id="min">＋</button><button id="mx">✕</button></div>
   <div id="mwin">รอสัญญาณ GPS<br>(ต้องต่ออินเทอร์เน็ต)</div></div>
  <button id="mopen" hidden>🗺 เปิดแผนที่เล็ก</button>
  <div id="music">
@@ -175,7 +178,7 @@ $('phone').onclick=()=>{lastApp='com.google.android.youtube';save('last',lastApp
 $('wifi').onclick=()=>Car.wifi();
 $('map').onclick=()=>Car.map('');
 document.querySelectorAll('[data-place]').forEach(b=>{const k=b.dataset.place,ask=()=>{$('ask').style.display='flex';$('askt').textContent='ที่อยู่ของ'+k;$('askv').value=load(k,'');$('ok').onclick=()=>{save(k,$('askv').value.trim());$('ask').style.display='none'}};
- pressable(b,()=>{load(k)?Car.map(load(k)):ask()},ask)});
+ pressable(b,()=>{const d=load(k);if(d){setRoute(k,d);Car.map(d)}else ask()},ask)});
 $('play').onclick=()=>Car.media(85);$('next').onclick=()=>Car.media(87);
 let lv=0;$('dim').onclick=()=>{lv=(lv+1)%3;$('shade').style.opacity=[0,.35,.65][lv]};
 $('off').style.display='none';
@@ -187,9 +190,16 @@ $('view').onclick=()=>{vi=(vi+1)%3;save('view',vi);setView()};
 const scroll=$('bg').animate([{transform:'translateX(0)'},{transform:'translateX(-1600px)'}],{duration:8000,iterations:Infinity});scroll.pause();
 // small map: redraw only after moving about 150 m, at most every 15 s (or at once when zoom/open changes)
 let mshow=load('mini',true),mz=load('mz',16),mlast=null,msent='';
-function mapAt(force){if(!pos||!mshow||!Car.miniAt)return;const now=Date.now();
- if(!force&&mlast&&(now-mlast.t<15000||Math.hypot(pos[0]-mlast.p[0],pos[1]-mlast.p[1])<.0014))return;
- mlast={t:now,p:pos};Car.miniAt(pos[0],pos[1],mz)}
+// after Home/Work is tapped the small map shows the route there, until tapped off, arrival, or 2 hours
+let route=load('route',null);
+function setRoute(k,d){route=k?{k,d,t:Date.now()}:null;save('route',route);mlast=null;mapName();mapAt(true)}
+function mapName(){const n=$('mname');n.textContent=route?(route.k==='บ้าน'?'🏠':'💼')+' ไป'+route.k+'  ✕เส้นทาง':'🗺 แผนที่';n.className=route?'on':'';$('min').hidden=$('mout').hidden=!!route}
+function arrived(){const c=route.d.split(',').map(Number);return c.length===2&&c.every(isFinite)&&Math.hypot(pos[0]-c[0],pos[1]-c[1])<.0015}
+function mapAt(force){if(!pos)return;if(route&&(Date.now()-route.t>72e5||arrived()))return setRoute();
+ if(!mshow||!Car.miniAt)return;const now=Date.now(),gap=route?[45000,.004]:[15000,.0014];
+ if(!force&&mlast&&(now-mlast.t<gap[0]||Math.hypot(pos[0]-mlast.p[0],pos[1]-mlast.p[1])<gap[1]))return;
+ mlast={t:now,p:pos};route?Car.miniRoute(pos[0],pos[1],route.d):Car.miniAt(pos[0],pos[1],mz)}
+$('mname').onclick=()=>{if(route)setRoute()};mapName();
 // the native map sits on top of the page, so hide it under full-screen panels and fade it with the dimmer
 function mapSync(){$('mini').hidden=!mshow;$('mopen').hidden=mshow;if(!Car.mini)return;
  const r=$('mwin').getBoundingClientRect(),k=devicePixelRatio,covered=['list','ask','off'].some(i=>getComputedStyle($(i)).display!=='none');

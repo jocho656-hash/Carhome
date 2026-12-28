@@ -3,6 +3,8 @@ on:
   push:
     branches: [cardash]
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -15,3 +17,8 @@ jobs:
       - run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
         with: { name: CarDash-apk, path: app/build/outputs/apk/debug/app-debug.apk }
+      - run: |
+          cp app/build/outputs/apk/debug/app-debug.apk CarDash.apk
+          gh release create "cardash-$GITHUB_RUN_NUMBER" CarDash.apk --target "$GITHUB_SHA" --title "CarDash $GITHUB_RUN_NUMBER" --notes "CarDash (split screen)" --prerelease --latest=false
+        env:
+          GH_TOKEN: ${{ github.token }}

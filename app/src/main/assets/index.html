@@ -65,9 +65,20 @@ button.o{background:#ff9d3c;color:#23160a;border-color:#ff9d3c}
 /* long press must not be taken over by the system gesture */
 #apps button,[data-place]{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
 #apps img{pointer-events:none}
+/* small map above the music card (wide screen only) */
+#mini{position:absolute;left:882px;right:330px;top:150px;height:326px;display:flex;flex-direction:column;padding:8px;gap:6px;border-radius:24px;background:#ffffff38;border:2px solid #ffffff8c}
+#mbar{display:flex;align-items:center;gap:6px;font-size:18px;text-shadow:0 1px 3px #000}#mbar span{flex:1;padding-left:6px}
+#mbar button{width:48px;height:40px;border-radius:12px;background:#151a2299;border:0;font-size:22px}
+#mwin{flex:1;border-radius:14px;background:#151a2266;display:flex;align-items:center;justify-content:center;text-align:center;font-size:16px}
+#mopen{position:absolute;left:882px;right:330px;top:428px;height:48px;background:#151a2299}
+#mini,#mopen{z-index:6}#mini[hidden],#mopen[hidden]{display:none}
+@media (max-aspect-ratio:23/10){#mini,#mopen{display:none}}
 </style></head><body>
 <div id="s">
  <div id="bg"></div>
+ <div id="mini" hidden><div id="mbar"><span>🗺 แผนที่</span><button id="mout">−</button><button id="min">＋</button><button id="mx">✕</button></div>
+  <div id="mwin">รอสัญญาณ GPS<br>(ต้องต่ออินเทอร์เน็ต)</div></div>
+ <button id="mopen" hidden>🗺 เปิดแผนที่เล็ก</button>
  <div id="music">
   <div id="cover">♪</div><div id="mt">ยังไม่มีเพลง</div><div id="ma"></div><div id="bar"><i></i></div>
   <div id="ctl"><button id="mprev">⏮</button><button id="mplay">⏯</button><button id="mnext">⏭</button></div></div>
@@ -113,7 +124,7 @@ addEventListener('resize',fit);addEventListener('load',fit);new ResizeObserver(f
 function tick(){const d=new Date(),t=d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});$('clk').textContent=$('off').textContent=t;$('date').textContent=d.toLocaleDateString('th-TH',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
 tick();setInterval(tick,1000);
 let pos=null,last=0;
-function onGps(v,la,lo){drive(v);pos=[la,lo];if(Date.now()-last>9e5)weather()}
+function onGps(v,la,lo){drive(v);pos=[la,lo];mapAt();if(Date.now()-last>9e5)weather()}
 async function weather(){if(!pos)return;last=Date.now();try{const j=await(await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${pos[0]}&longitude=${pos[1]}&current=temperature_2m,precipitation`)).json();$('wx').textContent=`${Math.round(j.current.temperature_2m)}° ${j.current.precipitation>0?'🌧 มีฝน':'ไม่มีฝน'}`}catch{last=0}}
 const view=carView($('gl'),MODEL);let yaw=-.7,x0=null,moving=false;
 const SIDE=Math.PI/2,LOW=.02;
@@ -174,4 +185,19 @@ const views=['bkk','sea','mtn'];let vi=load('view',0)%3;
 const setView=()=>$('bg').style.backgroundImage=`url(${views[vi]}.svg)`;setView();
 $('view').onclick=()=>{vi=(vi+1)%3;save('view',vi);setView()};
 const scroll=$('bg').animate([{transform:'translateX(0)'},{transform:'translateX(-1600px)'}],{duration:8000,iterations:Infinity});scroll.pause();
+// small map: redraw only after moving about 150 m, at most every 15 s (or at once when zoom/open changes)
+let mshow=load('mini',true),mz=load('mz',16),mlast=null,msent='';
+function mapAt(force){if(!pos||!mshow||!Car.miniAt)return;const now=Date.now();
+ if(!force&&mlast&&(now-mlast.t<15000||Math.hypot(pos[0]-mlast.p[0],pos[1]-mlast.p[1])<.0014))return;
+ mlast={t:now,p:pos};Car.miniAt(pos[0],pos[1],mz)}
+// the native map sits on top of the page, so hide it under full-screen panels and fade it with the dimmer
+function mapSync(){$('mini').hidden=!mshow;$('mopen').hidden=mshow;if(!Car.mini)return;
+ const r=$('mwin').getBoundingClientRect(),k=devicePixelRatio,covered=['list','ask','off'].some(i=>getComputedStyle($(i)).display!=='none');
+ const a=[mshow&&!!mlast&&!covered&&r.width>0,...[r.left,r.top,r.width,r.height].map(v=>Math.round(v*k)),1-(+$('shade').style.opacity||0)];
+ if(String(a)!==msent){msent=String(a);Car.mini(...a)}}
+const zoom=d=>{mz=Math.max(11,Math.min(19,mz+d));save('mz',mz);mapAt(true)};
+$('min').onclick=()=>zoom(1);$('mout').onclick=()=>zoom(-1);
+$('mx').onclick=()=>{mshow=false;save('mini',false);mapSync()};
+$('mopen').onclick=()=>{mshow=true;save('mini',true);mapAt(true);mapSync()};
+mapSync();setInterval(mapSync,200);
 </script></body></html>

@@ -1,5 +1,10 @@
 package com.me.carhome
 
+import android.graphics.Outline
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewOutlineProvider
+import android.widget.FrameLayout
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -52,7 +57,11 @@ class MainActivity : Activity(), LocationListener {
             }
             override fun onJsPrompt(v: WebView, u: String, m: String, d: String?, r: JsPromptResult) = false
         }
-        setContentView(web)
+        setContentView(FrameLayout(this).apply {
+            addView(web, FrameLayout.LayoutParams(-1, -1))
+            addView(mini, FrameLayout.LayoutParams(0, 0))
+        })
+        setupMini()
         web.loadUrl("file:///android_asset/index.html")
         requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), 2)
     }
@@ -72,6 +81,34 @@ class MainActivity : Activity(), LocationListener {
             if (lm.allProviders.contains(LocationManager.GPS_PROVIDER))
                 lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, this)
         }
+    }
+
+    // The small map lives in its own WebView without the Car bridge, so Google's page cannot call into the app.
+    private val mini by lazy { WebView(this) }
+
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
+    private fun setupMini() {
+        mini.visibility = View.GONE
+        mini.settings.javaScriptEnabled = true
+        mini.settings.domStorageEnabled = true
+        mini.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest) = r.url.scheme != "https"
+        }
+        mini.outlineProvider = object : ViewOutlineProvider() {
+            override fun getOutline(v: View, o: Outline) = o.setRoundRect(0, 0, v.width, v.height, 14 * resources.displayMetrics.density)
+        }
+        mini.clipToOutline = true
+        // a tap opens the real Google Maps app; the embedded page itself is not touchable
+        mini.setOnTouchListener { _, e ->
+            if (e.action == MotionEvent.ACTION_UP) start(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0")))
+            true
+        }
+        val css = "html,body{margin:0;height:100%;overflow:hidden;background:#dfe6ea}iframe{position:absolute;left:0;top:0;width:100%;height:100%;border:0}"
+        // two frames: load into the hidden one, then swap, so the map does not flash
+        val js = "var n=0;function go(u){var f=document.getElementById('f'+(1-n));f.onload=function(){n=1-n;f.style.zIndex=2;document.getElementById('f'+(1-n)).style.zIndex=1};f.src=u}"
+        mini.loadDataWithBaseURL("https://carhome.invalid/",
+            "<meta name=viewport content='width=device-width,initial-scale=1'><style>$css</style><iframe id=f0></iframe><iframe id=f1></iframe><script>$js</script>",
+            "text/html", "utf-8", null)
     }
 
     override fun onPause() {
@@ -95,6 +132,20 @@ class MainActivity : Activity(), LocationListener {
     }
 
     inner class Bridge {
+        @JavascriptInterface fun mini(show: Boolean, x: Int, y: Int, w: Int, h: Int, alpha: Float) = runOnUiThread {
+            mini.visibility = if (show) View.VISIBLE else View.GONE
+            if (show) {
+                val p = mini.layoutParams as FrameLayout.LayoutParams
+                if (p.width != w || p.height != h || p.leftMargin != x || p.topMargin != y) {
+                    p.width = w; p.height = h; p.leftMargin = x; p.topMargin = y
+                    mini.layoutParams = p
+                }
+                mini.alpha = alpha
+            }
+        }
+        @JavascriptInterface fun miniAt(lat: Double, lon: Double, zoom: Int) = runOnUiThread {
+            mini.evaluateJavascript("go('https://maps.google.com/maps?q=$lat,$lon&z=$zoom&hl=th&output=embed')", null)
+        }
         @JavascriptInterface fun apps(): String {
             val q = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
             val list = packageManager.queryIntentActivities(q, 0)

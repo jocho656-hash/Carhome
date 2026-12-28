@@ -76,6 +76,11 @@ button.o{background:#ff9d3c;color:#23160a;border-color:#ff9d3c}
 /* wide screen: car sits back so its tail is between the YouTube and weather buttons */
 @media (min-aspect-ratio:23/10){#stage{left:156px!important}#road{left:166px!important}}
 #mname.on{background:#151a22cc;border-radius:12px;padding:8px 10px}
+#gauge{z-index:6;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;cursor:pointer}#gauge svg{width:100%;height:100%;background:none!important;pointer-events:none}
+#gpick{display:none;position:fixed;inset:0;z-index:20;background:#0b0e15f5;overflow:auto;padding:14px 30px;color:#fff;font-size:18px}
+#gpick h1{font-size:24px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}#gpick h1 button{font-size:20px;padding:6px 22px}
+#gg{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}#gg button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px;background:#3b3f63;border:3px solid transparent;font-size:17px;min-width:0}
+#gg button.on{border-color:#ff9d3c}#gg svg{width:100%;height:30vh;background:none!important}
 </style></head><body>
 <div id="s">
  <div id="bg"></div>
@@ -88,11 +93,7 @@ button.o{background:#ff9d3c;color:#23160a;border-color:#ff9d3c}
  <button id="back">↩</button>
  <button class="a" id="wifi">⚙</button>
  <button class="a" id="view">🏞</button>
- <svg class="a" style="left:20px;top:20px" width="230" height="210" viewBox="0 0 230 210">
-  <path d="M45 180A99 99 0 1 1 185 180" fill="none" stroke="#3a414e" stroke-width="10"/>
-  <path id="arc" d="M45 180A99 99 0 1 1 185 180" pathLength="180" fill="none" stroke="#ff9d3c" stroke-width="10" stroke-dasharray="0 999"/>
-  <text id="spd" x="115" y="128" fill="#fff" font-size="72" text-anchor="middle">0</text>
-  <text x="115" y="162" fill="#aaa" font-size="20" text-anchor="middle">km/h</text></svg>
+ <div id="gauge" class="a" style="left:20px;top:20px;width:230px;height:210px"></div>
 
 
  <div class="a" id="road"></div>
@@ -112,12 +113,14 @@ button.o{background:#ff9d3c;color:#23160a;border-color:#ff9d3c}
  <div id="mediab" class="a" style="left:600px;top:580px;width:270px;height:90px;display:flex;gap:10px"><button id="play" style="flex:2">⏯ เล่น/หยุด</button><button id="next" style="flex:1">⏭</button></div>
  <button class="a o" id="sleep" style="left:890px;top:580px;width:280px;height:90px;font-size:24px">🌙 พักหน้าจอ</button>
 </div>
+<div id="gpick"><h1>เลือกแบบหน้าปัดความเร็ว<button id="gx">✕ ปิด</button></h1><div id="gg"></div></div>
 <div id="list" style="display:none;position:fixed;inset:0;background:#0d1117f5;overflow:auto;grid-template-columns:repeat(4,1fr);gap:10px;padding:20px;align-content:start"></div>
 <div id="ask" style="display:none;position:fixed;inset:0;background:#0d1117f5;flex-direction:column;align-items:center;gap:14px;padding-top:30px"><div id="askt"></div><input id="askv" style="width:70%;font-size:24px;padding:10px"><button id="ok" style="padding:12px 40px">บันทึก</button></div>
 <div id="shade" style="position:fixed;inset:0;background:#000;opacity:0;pointer-events:none"></div>
 <div id="off" hidden style="position:fixed;inset:0;background:#000;color:#666;font-size:18vw;display:flex;align-items:center;justify-content:center"></div>
 <script src="model.js"></script>
 <script src="viewer.js"></script>
+<script src="gauges.js"></script>
 <script>
 const $=i=>document.getElementById(i);
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
@@ -145,7 +148,10 @@ function buildSprite(){if(spins.length||!view)return;const cv=$('gl');
   const an=i.animate([{transform:'rotate(0deg)'},{transform:'rotate(360deg)'}],{duration:1000,iterations:Infinity});an.pause();spins.push(an)});paintCar()}
 function sprite(on){if(!view)return;$('sprite').hidden=!on;$('gl').style.visibility=on?'hidden':'visible';spins.forEach(a=>on?a.play():a.pause())}
 const rate=()=>spins.forEach(a=>a.playbackRate=Math.min(speed,120)/40);
-function drive(v){speed=v;const m=moving?v>=3:v>5;if(m!==moving){moving=m;x0=null;if(m){turn(SIDE,()=>{buildSprite();sprite(true);rate()});scroll.play()}else{sprite(false);yaw=$('sprite').hidden?yaw:SIDE;turn(-.7);scroll.pause()}}if(m){scroll.playbackRate=Math.min(v,120)/40;rate()}$('spd').textContent=v;$('arc').setAttribute('stroke-dasharray',Math.min(v,180)+' 999');const r=$('road').style;r.opacity=moving?1:0;r.animationPlayState=moving?'running':'paused';const d=Math.max(.15,8/Math.max(v,1))+'s';if(r.animationDuration!==d&&Math.abs(parseFloat(r.animationDuration||1)-parseFloat(d))>.05)r.animationDuration=d}
+var gstyle=load('gauge',0);
+function gauge(v){$('gauge').innerHTML=gaugeSVG(gstyle,v)}
+gauge(0);
+function drive(v){speed=v;const m=moving?v>=3:v>5;if(m!==moving){moving=m;x0=null;if(m){turn(SIDE,()=>{buildSprite();sprite(true);rate()});scroll.play()}else{sprite(false);yaw=$('sprite').hidden?yaw:SIDE;turn(-.7);scroll.pause()}}if(m){scroll.playbackRate=Math.min(v,120)/40;rate()}gauge(v);const r=$('road').style;r.opacity=moving?1:0;r.animationPlayState=moving?'running':'paused';const d=Math.max(.15,8/Math.max(v,1))+'s';if(r.animationDuration!==d&&Math.abs(parseFloat(r.animationDuration||1)-parseFloat(d))>.05)r.animationDuration=d}
 function pick(done){const box=$('list');box.replaceChildren();box.style.display='grid';box.scrollTop=0;
  const x=document.createElement('button');x.className='close';x.textContent='✕ ปิด';x.onclick=()=>box.style.display='none';box.append(x);
  JSON.parse(Car.apps()).forEach(a=>{const c=document.createElement('button');c.className='app';const i=document.createElement('img');i.src=a.i||'';i.alt='';const t=document.createElement('span');t.textContent=a.n;c.append(i,t);c.onclick=()=>{box.style.display='none';done(a)};box.append(c)})}
@@ -200,7 +206,7 @@ function mapAt(){if(!pos)return;if(route&&(Date.now()-route.t>72e5||arrived()))r
 $('mname').onclick=()=>{if(route)setRoute()};mapName();
 // the native map sits on top of the page, so hide it under full-screen panels and fade it with the dimmer
 function mapSync(){$('mini').hidden=!mshow;$('mopen').hidden=mshow;if(!Car.mini)return;
- const r=$('mwin').getBoundingClientRect(),k=devicePixelRatio,covered=['list','ask','off'].some(i=>getComputedStyle($(i)).display!=='none');
+ const r=$('mwin').getBoundingClientRect(),k=devicePixelRatio,covered=['list','ask','off','gpick'].some(i=>getComputedStyle($(i)).display!=='none');
  const a=[mshow&&!!mlast&&!covered&&r.width>0,...[r.left,r.top,r.width,r.height].map(v=>Math.round(v*k)),1-(+$('shade').style.opacity||0)];
  if(String(a)!==msent){msent=String(a);Car.mini(...a)}}
 const zoom=d=>{mz=Math.max(11,Math.min(19,mz+d));save('mz',mz);mapAt()};
@@ -208,4 +214,7 @@ $('min').onclick=()=>zoom(1);$('mout').onclick=()=>zoom(-1);
 $('mx').onclick=()=>{mshow=false;save('mini',false);mapSync()};
 $('mopen').onclick=()=>{mshow=true;save('mini',true);mapAt();mapSync()};
 mapSync();setInterval(mapSync,200);
+// speed gauge: long press to choose a style
+pressable($('gauge'),()=>{},()=>{const g=$('gg');g.replaceChildren();GAUGES.forEach((x,i)=>{const b=document.createElement('button');if(i===gstyle)b.className='on';b.innerHTML=gaugeSVG(i,45)+`<span>${i+1} ${x}</span>`;let own=false;b.onpointerdown=()=>own=true;b.onclick=()=>{if(!own)return;gstyle=i;save('gauge',i);gauge(speed);$('gpick').style.display='none'};g.append(b)});$('gpick').style.display='block'});
+$('gx').onclick=()=>$('gpick').style.display='none';
 </script></body></html>

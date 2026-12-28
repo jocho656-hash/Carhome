@@ -193,8 +193,10 @@ let lv=0;$('dim').onclick=()=>{lv=(lv+1)%3;$('shade').style.opacity=[0,.35,.65][
 $('off').style.display='none';
 $('sleep').onclick=()=>{$('off').hidden=false;$('off').style.display='flex'};
 $('off').onclick=()=>{$('off').style.display='none'};
-const views=['bkk','sea','mtn'];let vi=load('view',0)%3;
-const setView=()=>$('bg').style.backgroundImage=`url(${views[vi]}.svg)`;setView();
+const views=['bkk','sea','mtn'];let vi=load('view',0)%3,isNight=null;
+const setView=()=>{const h=new Date().getHours(),night=h>=19||h<7;isNight=night;
+ $('bg').style.backgroundImage=`url(${views[vi]}${night?'-night':''}.svg)`};
+setView();setInterval(()=>{const h=new Date().getHours();if((h>=19||h<7)!==isNight)setView()},60000);
 $('view').onclick=()=>{vi=(vi+1)%3;save('view',vi);setView()};
 const scroll=$('bg').animate([{transform:'translateX(0)'},{transform:'translateX(-1600px)'}],{duration:8000,iterations:Infinity});scroll.pause();
 // small map: follows every GPS fix (drawn by minimap.html)

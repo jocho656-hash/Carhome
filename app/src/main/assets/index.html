@@ -123,8 +123,8 @@ st.onpointerup=st.onpointercancel=()=>x0=null;
 let job=0,spins=[],speed=0;
 function turn(to,done,id=++job){if(id!==job)return;const d=Math.atan2(Math.sin(to-yaw),Math.cos(to-yaw));if(Math.abs(d)<.02){yaw=to;paintCar();return done&&done()}yaw+=d*.14;paintCar();requestAnimationFrame(()=>turn(to,done,id))}
 function buildSprite(){if(spins.length||!view)return;const cv=$('gl');
- view(SIDE,LOW,1);$('sbody').src=cv.toDataURL();
- [1,2].forEach(w=>{view(SIDE,LOW,w+1);const i=$('sw'+w),c=view.center(w,LOW);i.src=cv.toDataURL();i.style.transformOrigin=`${c[0]*100}% ${c[1]*100}%`;
+ view(SIDE,LOW,0);const full=cv.toDataURL();$('sbody').src=full;
+ [1,2].forEach(w=>{const i=$('sw'+w),c=view.center(w,LOW),at=`${c[0]*100}% ${c[1]*100}%`;i.src=full;i.style.transformOrigin=at;i.style.clipPath=`circle(29.3px at ${at})`;
   const an=i.animate([{transform:'rotate(0deg)'},{transform:'rotate(360deg)'}],{duration:1000,iterations:Infinity});an.pause();spins.push(an)});paintCar()}
 function sprite(on){if(!view)return;$('sprite').hidden=!on;$('gl').style.visibility=on?'hidden':'visible';spins.forEach(a=>on?a.play():a.pause())}
 const rate=()=>spins.forEach(a=>a.playbackRate=Math.min(speed,120)/40);

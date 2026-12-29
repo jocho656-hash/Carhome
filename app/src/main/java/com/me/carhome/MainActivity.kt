@@ -43,6 +43,7 @@ class MainActivity : Activity(), LocationListener {
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
         web.settings.textZoom = 100
+        web.settings.userAgentString = "CarHome/1.0 (+https://github.com/jocho656-hash/Carhome)"
         web.addJavascriptInterface(Bridge(), "Car")
         web.webViewClient = object : WebViewClient() {
             // keep the bridge for our own page only

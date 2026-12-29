@@ -113,7 +113,7 @@ button.o{background:#ff9d3c;color:#23160a;border-color:#ff9d3c}
 
  <button class="a" id="dim" style="left:800px;top:500px;width:60px;height:60px;border-radius:50%">☀</button>
  <button class="a" id="phone" style="left:30px;top:580px;width:260px;height:90px">▶️ YouTube</button>
- <button id="wxb" class="a" style="left:310px;top:580px;width:270px;height:90px"><span id="wx">รอสัญญาณ GPS</span><br><small>อากาศตรงที่รถอยู่</small></button>
+ <button id="wxb" class="a" style="left:310px;top:580px;width:270px;height:90px"><span id="wx">รอสัญญาณ GPS</span><br><small id="wxamp">กำลังหาอำเภอ</small></button>
  <div id="mediab" class="a" style="left:600px;top:580px;width:270px;height:90px;display:flex;gap:10px"><button id="play" style="flex:2">⏯ เล่น/หยุด</button><button id="next" style="flex:1">⏭</button></div>
  <button class="a o" id="sleep" style="left:890px;top:580px;width:280px;height:90px;font-size:24px">🌙 พักหน้าจอ</button>
 </div>
@@ -135,8 +135,17 @@ function tick(){const d=new Date(),t=d.toLocaleTimeString('th-TH',{hour:'2-digit
 tick();setInterval(tick,1000);
 let pos=null,last=0;
 let lastV=0;
-function onGps(v,la,lo){drive(v);lastV=v;pos=[la,lo];mapAt();if(Date.now()-last>9e5)weather()}
+function onGps(v,la,lo){drive(v);lastV=v;pos=[la,lo];mapAt();if(Date.now()-last>9e5){weather();district()}}
 async function weather(){if(!pos)return;last=Date.now();try{const j=await(await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${pos[0]}&longitude=${pos[1]}&current=temperature_2m,precipitation`)).json();$('wx').textContent=`${Math.round(j.current.temperature_2m)}° ${j.current.precipitation>0?'🌧 มีฝน':'ไม่มีฝน'}`}catch{last=0}}
+// shows the current อำเภอ/เขต instead of a fixed label; falls back to the generic text if it can't be found
+let ampAt=null;
+async function district(){if(!pos)return;const here=pos.slice();try{
+ const j=await(await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${here[0]}&lon=${here[1]}&accept-language=th&zoom=14`)).json();
+ if(here[0]!==pos[0]||here[1]!==pos[1])return; // a newer fix landed while this was in flight
+ const a=j.address||{};
+ const name=a.county||a.state_district||a.city_district||a.suburb||a.town||a.city;
+ $('wxamp').textContent=name||'อากาศตรงที่รถอยู่'}
+ catch{}}
 const view=carView($('gl'),MODEL);let yaw=-.7,x0=null,moving=false;
 const SIDE=Math.PI/2,LOW=.02;
 const pitchFor=y=>.2-.18*Math.min(1,Math.max(0,(y+.7)/2.27));

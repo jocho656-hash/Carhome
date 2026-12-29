@@ -155,7 +155,7 @@ const rate=()=>spins.forEach(a=>a.playbackRate=Math.min(speed,120)/40);
 var gstyle=load('gauge',0);
 function gauge(v){$('gauge').innerHTML=gaugeSVG(gstyle,v)}
 gauge(0);
-function drive(v){speed=v;const m=moving?v>=3:v>5;if(m!==moving){moving=m;x0=null;if(m){turn(SIDE,()=>{buildSprite();sprite(true);rate()});scroll.play()}else{sprite(false);yaw=$('sprite').hidden?yaw:SIDE;turn(-.7);scroll.pause()}}if(m){scroll.playbackRate=Math.min(v,120)/40;rate()}gauge(v);const r=$('road').style;r.opacity=moving?1:0;r.animationPlayState=moving?'running':'paused';const d=Math.max(.15,8/Math.max(v,1))+'s';if(r.animationDuration!==d&&Math.abs(parseFloat(r.animationDuration||1)-parseFloat(d))>.05)r.animationDuration=d}
+function drive(v){speed=v;const m=moving?v>=3:v>5;if(m!==moving){moving=m;x0=null;if(m){turn(SIDE,()=>{buildSprite();sprite(true);rate()});scroll.play()}else{sprite(false);yaw=$('sprite').hidden?yaw:SIDE;turn(-.7);scroll.pause()}if(isNight!==null)setView()}if(m){scroll.playbackRate=Math.min(v,120)/40;rate()}gauge(v);const r=$('road').style;r.opacity=moving?1:0;r.animationPlayState=moving?'running':'paused';const d=Math.max(.15,8/Math.max(v,1))+'s';if(r.animationDuration!==d&&Math.abs(parseFloat(r.animationDuration||1)-parseFloat(d))>.05)r.animationDuration=d}
 function pick(done){const box=$('list');box.replaceChildren();box.style.display='grid';box.scrollTop=0;
  const x=document.createElement('button');x.className='close';x.textContent='✕ ปิด';x.onclick=()=>box.style.display='none';box.append(x);
  JSON.parse(Car.apps()).forEach(a=>{const c=document.createElement('button');c.className='app';const i=document.createElement('img');i.src=a.i||'';i.alt='';const t=document.createElement('span');t.textContent=a.n;c.append(i,t);c.onclick=()=>{box.style.display='none';done(a)};box.append(c)})}
@@ -195,8 +195,9 @@ $('off').style.display='none';
 $('sleep').onclick=()=>{$('off').hidden=false;$('off').style.display='flex'};
 $('off').onclick=()=>{$('off').style.display='none'};
 const views=['bkk','sea','mtn'];let vi=load('view',0)%3,isNight=null;
+// parked (not moving): clouds/birds/stars animate gently; driving: plain scrolling background, same as before
 const setView=()=>{const h=new Date().getHours(),night=h>=19||h<7;isNight=night;
- $('bg').style.backgroundImage=`url(${views[vi]}${night?'-night':''}.svg)`};
+ $('bg').style.backgroundImage=`url(${views[vi]}${night?'-night':''}${moving?'':'-idle'}.svg)`};
 setView();setInterval(()=>{const h=new Date().getHours();if((h>=19||h<7)!==isNight)setView()},60000);
 $('view').onclick=()=>{vi=(vi+1)%3;save('view',vi);setView()};
 const scroll=$('bg').animate([{transform:'translateX(0)'},{transform:'translateX(-1600px)'}],{duration:8000,iterations:Infinity});scroll.pause();

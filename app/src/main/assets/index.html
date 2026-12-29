@@ -24,6 +24,7 @@ button.o{background:#ff9d3c;color:#23160a;border-color:#ff9d3c}
 #road{left:calc(50% - 485px)!important;top:405px!important}
 #credit{left:calc(50% - 355px)!important;top:476px!important}
 #bg{position:absolute;left:0;top:0;height:600px;width:calc(100% + 1600px);background:repeat-x 0 0/1600px 600px;will-change:transform}
+.bgfx{position:absolute;top:0;width:1600px;height:600px;pointer-events:none;display:none}
 #s>svg{background:#151a22bb;border-radius:50%}
 #clk,#date{text-shadow:0 2px 8px #0009}#date{color:#fff!important}#credit{color:#ddd!important;top:482px!important}
 #phone,#wxb,#mediab button,#places button,#apps button,#dim,#view{background:#151a22e0}#places button.o{background:#ff9d3c}
@@ -85,7 +86,7 @@ button.o{background:#ff9d3c;color:#23160a;border-color:#ff9d3c}
 #navask[hidden]{display:none}#navask button{padding:8px 14px;border-radius:10px;font-size:18px}
 </style></head><body>
 <div id="s">
- <div id="bg"></div>
+ <div id="bg"><img class="bgfx" style="left:-1600px"><img class="bgfx" style="left:0"><img class="bgfx" style="left:1600px"><img class="bgfx" style="left:3200px"></div>
  <div id="navask" hidden>ปุ่มกลับ/โฮม ยังไม่เปิด <button id="navgo">เปิดสิทธิ์</button><button id="navinfo">ข้อมูลแอป</button><button id="navx">✕</button></div>
  <div id="mini" hidden><div id="mbar"><span><b id="mname" style="font-weight:400">🗺 แผนที่</b></span><button id="mout">−</button><button id="min">＋</button><button id="mx">✕</button></div>
   <div id="mwin">รอสัญญาณ GPS<br>(ต้องต่ออินเทอร์เน็ต)</div></div>
@@ -196,8 +197,12 @@ $('sleep').onclick=()=>{$('off').hidden=false;$('off').style.display='flex'};
 $('off').onclick=()=>{$('off').style.display='none'};
 const views=['bkk','sea','mtn'];let vi=load('view',0)%3,isNight=null;
 // parked (not moving): clouds/birds/stars animate gently; driving: plain scrolling background, same as before
+const bgfx=[...document.querySelectorAll('#bg .bgfx')];
 const setView=()=>{const h=new Date().getHours(),night=h>=19||h<7;isNight=night;
- $('bg').style.backgroundImage=`url(${views[vi]}${night?'-night':''}${moving?'':'-idle'}.svg)`};
+ const base=`${views[vi]}${night?'-night':''}`;
+ $('bg').style.backgroundImage=`url(${base}.svg)`; // always the plain scene (used as-is while driving, and as a safe fallback under the idle overlay)
+ if(moving){bgfx.forEach(i=>i.style.display='none')}
+ else{const src=`${base}-idle.svg`;bgfx.forEach(i=>{if(i.getAttribute('src')!==src)i.src=src;i.style.display='block'})}};
 setView();setInterval(()=>{const h=new Date().getHours();if((h>=19||h<7)!==isNight)setView()},60000);
 $('view').onclick=()=>{vi=(vi+1)%3;save('view',vi);setView()};
 const scroll=$('bg').animate([{transform:'translateX(0)'},{transform:'translateX(-1600px)'}],{duration:8000,iterations:Infinity});scroll.pause();

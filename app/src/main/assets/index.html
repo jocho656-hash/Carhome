@@ -133,7 +133,8 @@ addEventListener('resize',fit);addEventListener('load',fit);new ResizeObserver(f
 function tick(){const d=new Date(),t=d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});$('clk').textContent=$('off').textContent=t;$('date').textContent=d.toLocaleDateString('th-TH',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
 tick();setInterval(tick,1000);
 let pos=null,last=0;
-function onGps(v,la,lo){drive(v);pos=[la,lo];mapAt();if(Date.now()-last>9e5)weather()}
+let lastV=0;
+function onGps(v,la,lo){drive(v);lastV=v;pos=[la,lo];mapAt();if(Date.now()-last>9e5)weather()}
 async function weather(){if(!pos)return;last=Date.now();try{const j=await(await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${pos[0]}&longitude=${pos[1]}&current=temperature_2m,precipitation`)).json();$('wx').textContent=`${Math.round(j.current.temperature_2m)}° ${j.current.precipitation>0?'🌧 มีฝน':'ไม่มีฝน'}`}catch{last=0}}
 const view=carView($('gl'),MODEL);let yaw=-.7,x0=null,moving=false;
 const SIDE=Math.PI/2,LOW=.02;
@@ -207,7 +208,7 @@ function setRoute(k,d){route=k?{k,d,t:Date.now()}:null;save('route',route);mapNa
 function mapName(){const n=$('mname');n.textContent=route?(route.k==='บ้าน'?'🏠 ':'💼 ')+route.k+' ✕':'🗺 แผนที่';n.className=route?'on':''}
 function arrived(){const c=route.d.split(',').map(Number);return c.length===2&&c.every(isFinite)&&Math.hypot(pos[0]-c[0],pos[1]-c[1])<.0015}
 function mapAt(){if(!pos)return;if(route&&(Date.now()-route.t>72e5||arrived()))return setRoute();
- if(!mshow||!Car.miniAt)return;mlast=true;Car.miniDest(route?route.d:'');Car.miniAt(pos[0],pos[1],mz)}
+ if(!mshow||!Car.miniAt)return;mlast=true;Car.miniDest(route?route.d:'');Car.miniAt(pos[0],pos[1],mz,lastV)}
 $('mname').onclick=()=>{if(route)setRoute()};mapName();
 // the native map sits on top of the page, so hide it under full-screen panels and fade it with the dimmer
 function mapSync(){$('mini').hidden=!mshow;$('mopen').hidden=mshow;if(!Car.mini)return;

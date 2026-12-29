@@ -146,8 +146,8 @@ class MainActivity : Activity(), LocationListener {
         @JavascriptInterface fun miniDest(dest: String) = runOnUiThread {
             mini.evaluateJavascript("setDest(${JSONObject.quote(dest)})", null)
         }
-        @JavascriptInterface fun miniAt(lat: Double, lon: Double, zoom: Int) = runOnUiThread {
-            mini.evaluateJavascript("go($lat,$lon,$zoom)", null)
+        @JavascriptInterface fun miniAt(lat: Double, lon: Double, zoom: Int, kmh: Int) = runOnUiThread {
+            mini.evaluateJavascript("go($lat,$lon,$zoom,$kmh)", null)
         }
         @JavascriptInterface fun navOn(): Boolean = NavButtons.running != null
         @JavascriptInterface fun navSettings() = start(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))

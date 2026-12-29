@@ -15,8 +15,11 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#f2efe9;fon
 // Minimal follow-the-car map: OSM raster tiles (only what is on screen), route from the public OSRM server.
 const $=i=>document.getElementById(i),w=$('w'),tiles=new Map();
 let z=0,o=null,pos=null,head=0,prev=null,dest='',end=null,line=null,asked=0,job=0;
+let fixPos=null,fixAt=0,spd=0; // last real GPS fix, its time, and speed (m/s) — for dead-reckoning between fixes
 const px=(la,lo)=>{const s=256*2**z,y=Math.sin(la*Math.PI/180);return[(lo+180)/360*s,(.5-Math.log((1+y)/(1-y))/(4*Math.PI))*s]};
 const meters=(a,b)=>Math.hypot(a[0]-b[0],(a[1]-b[1])*Math.cos(a[0]*Math.PI/180))*111320;
+// move `m` meters from latlon `a` along compass bearing `deg` (0=N,90=E)
+const project=(a,m,deg)=>{const r=deg*Math.PI/180,dLat=m*Math.cos(r)/111320,dLon=m*Math.sin(r)/(111320*Math.cos(a[0]*Math.PI/180));return[a[0]+dLat,a[1]+dLon]};
 const say=t=>{$('msg').textContent=t;$('msg').style.display=t?'block':'none'};
 function draw(){if(!pos)return;const p=px(...pos),W=innerWidth,H=innerHeight,cx=p[0]-o[0],cy=p[1]-o[1];
  w.style.transform=`translate(${W/2-cx}px,${H*.62-cy}px)`;
@@ -30,10 +33,17 @@ function drawRoute(){const pts=line?line.map(c=>{const p=px(c[1],c[0]);return(p[
  $('r1').setAttribute('points',pts);$('r2').setAttribute('points',pts);
  const e=$('end');e.style.display=end&&o?'':'none';if(end&&o){const p=px(...end);e.setAttribute('cx',p[0]-o[0]);e.setAttribute('cy',p[1]-o[1])}}
 // jump (no animation) when the zoom changes or the car moved far while the page was not updating
-function reset(){tiles.forEach(i=>i.remove());tiles.clear();o=px(...pos).map(Math.round);w.style.transition='none';draw();drawRoute();w.offsetWidth;w.style.transition='transform 1s linear'}
-function go(la,lo,zoom){const n=[la,lo],jump=!pos||zoom!==z||meters(pos,n)>500;
+function reset(){tiles.forEach(i=>i.remove());tiles.clear();o=px(...pos).map(Math.round);draw();drawRoute()}
+function go(la,lo,zoom,kmh){const n=[la,lo],jump=!pos||zoom!==z||meters(pos,n)>500;
  if(prev&&meters(prev,n)>8){const a=(Math.atan2((n[1]-prev[1])*Math.cos(la*Math.PI/180),n[0]-prev[0])*180/Math.PI+360)%360;head+=((a-head)%360+540)%360-180;prev=n}
- if(!prev)prev=n;pos=n;z=zoom;jump?reset():draw();route()}
+ if(!prev)prev=n;
+ fixPos=n;fixAt=performance.now();spd=Math.max(0,(+kmh||0))*1000/3600;
+ pos=n;z=zoom;jump?reset():draw();route()}
+// between real fixes, keep the marker gliding forward at the last known speed/heading instead of sitting still
+(function tick(){
+ if(fixPos){const dt=Math.min((performance.now()-fixAt)/1000,6);pos=spd>0&&dt>0?project(fixPos,spd*dt,head):fixPos;if(o)draw()}
+ requestAnimationFrame(tick)
+})();
 function setDest(d){if(d===dest)return;dest=d;end=line=null;asked=0;job++;say('');if(o)drawRoute();route()}
 async function route(){if(!dest||!pos||Date.now()-asked<30000)return;
  if(line&&line.some(c=>meters(pos,[c[1],c[0]])<120))return;
